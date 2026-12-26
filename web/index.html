@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ren'Py TR Studio — Ücretsiz Yerelleştirme Motoru</title>
+  <link rel="stylesheet" href="/static/styles.css?v=2" />
+</head>
+<body>
+  <div id="fileProtocolWarn" class="file-warn" style="display:none;">
+    <strong>Bu sayfayı doğrudan dosya olarak açtınız.</strong>
+    Lütfen terminalde <code>./renpy-ceviri web</code> komutunu çalıştırıp tarayıcıda <code>http://127.0.0.1:8765</code> adresini açın.
+  </div>
+  <script>
+    if (window.location.protocol === "file:") {
+      document.getElementById("fileProtocolWarn").style.display = "block";
+    }
+  </script>
+
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <defs>
+              <linearGradient id="logoGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#6366f1"/>
+                <stop offset="100%" stop-color="#ec4899"/>
+              </linearGradient>
+            </defs>
+            <rect width="36" height="36" rx="10" fill="url(#logoGrad)"/>
+            <path d="M10 12h16M18 12v13M13 18h10" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="26.5" cy="24.5" r="3.5" fill="#22c55e" stroke="#111520" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Ren'Py TR Studio</h1>
+          <p>Hızlı &amp; Ücretsiz Yerelleştirme</p>
+        </div>
+      </div>
+
+      <button id="btnOpenAddModal" type="button" class="btn btn-glow btn-full">
+        <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16"><path d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"/></svg>
+        Yeni Oyun Ekle
+      </button>
+
+      <div class="sidebar-section">
+        <div class="section-header">
+          <span class="section-label">Oyun Projeleri</span>
+          <span id="projectCountBadge" class="count-chip">0</span>
+        </div>
+        <div id="projectList" class="project-list"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="section-label" style="margin-bottom:8px;">Motor Durumu</div>
+        <div id="engineDock" class="engine-dock">Motorlar kontrol ediliyor...</div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h2 id="activeProjectTitle">Ren'Py TR Studio</h2>
+          <div id="activeProjectMeta" class="meta-sub">Başlamak için bir oyun seçin veya yeni oyun ekleyin</div>
+        </div>
+        <nav class="tabs" id="mainTabs" style="display:none;">
+          <button type="button" class="tab active" data-tab="dashboard">Genel Bakış &amp; Çeviri</button>
+          <button type="button" class="tab" data-tab="editor">Satır Editörü</button>
+          <button type="button" class="tab" data-tab="glossary">Sözlük</button>
+          <button type="button" class="tab" data-tab="patch">QA &amp; Yama</button>
+        </nav>
+      </header>
+
+      <!-- EMPTY STATE -->
+      <section id="emptyState" class="empty-state">
+        <div class="empty-card">
+          <div class="empty-icon">
+            <svg viewBox="0 0 48 48" fill="none" width="48" height="48">
+              <rect x="6" y="10" width="36" height="28" rx="6" stroke="#818cf8" stroke-width="2.5"/>
+              <path d="M15 22h10M15 28h18" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="35" cy="18" r="5" fill="#22c55e"/>
+            </svg>
+          </div>
+          <h3>Ren'Py Oyunlarını Saniyeler İçinde Türkçeleştirin</h3>
+          <p>
+            Oyun klasörünüzü seçin; orijinal dosyalara dokunmadan diyalog ve arayüz metinleri çıkarılsın.
+            NVIDIA CUDA GPU üzerinde <strong>Lokal GPU NMT (yüksek hızda)</strong>, ücretsiz Google Translate veya Ollama ile çevirin ve tek tıkla oyuna uygulayın.
+          </p>
+          <div class="empty-actions">
+            <button id="btnEmptyAdd" type="button" class="btn btn-glow">
+              + Yeni Oyun Ekle / Bilgisayarı Tara
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- WORKSPACE -->
+      <div id="workspace" style="display:none;">
+        <!-- TAB: DASHBOARD -->
+        <section id="tab-dashboard" class="tab-panel active">
+          <!-- HERO CARD -->
+          <div class="hero-card">
+            <div class="hero-left">
+              <div class="ring-wrap">
+                <svg class="progress-ring" viewBox="0 0 100 100">
+                  <circle class="ring-bg" cx="50" cy="50" r="42" />
+                  <circle id="heroRingArc" class="ring-fg" cx="50" cy="50" r="42" stroke-dasharray="263.89" stroke-dashoffset="263.89" />
+                </svg>
+                <div class="ring-label">
+                  <span id="heroPct">0%</span>
+                  <small>Tamamlandı</small>
+                </div>
+              </div>
+              <div class="hero-info">
+                <div class="hero-badges" id="heroBadges"></div>
+                <h3 id="heroGameName">—</h3>
+                <div class="hero-path-row">
+                  <code id="heroPathText">—</code>
+                  <button id="btnCopyPath" type="button" class="btn-chip" title="Yolu kopyala">Kopyala</button>
+                </div>
+                <div class="hero-mini-stats" id="heroMiniStats"></div>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <button id="btnQuickApply" type="button" class="btn btn-success">Oyuna Uygula</button>
+              <button id="btnQuickZip" type="button" class="btn btn-ghost">ZIP İndir</button>
+              <button id="btnReextract" type="button" class="btn btn-ghost" title="Oyun yeni sürüme güncellendiyse eski çevirileri koruyarak yeni satırları ekler">Sürüm Güncelle</button>
+            </div>
+          </div>
+
+          <div class="dashboard-grid">
+            <!-- LEFT: ENGINE + TRANSLATION RUNNER -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Çeviri Motoru Seçin</h3>
+                  <p class="muted">Her motor otomatik etiket koruma (<code>[var]</code>, <code>{tag}</code>) ve sözlük desteği ile çalışır.</p>
+                </div>
+              </div>
+
+              <div class="engine-cards" id="engineCards">
+                <button type="button" class="engine-card" data-engine="local_nmt">
+                  <div class="ec-top">
+                    <span class="ec-title">Lokal GPU NMT</span>
+                    <span class="pill pill-emerald">En Hızlı</span>
+                  </div>
+                  <div class="ec-desc">NVIDIA CUDA GPU veya CPU üzerinde çevrimdışı, sınırsız, sansürsüz</div>
+                </button>
+
+                <button type="button" class="engine-card active" data-engine="google">
+                  <div class="ec-top">
+                    <span class="ec-title">Google Translate</span>
+                    <span class="pill pill-indigo">Kurulumsuz</span>
+                  </div>
+                  <div class="ec-desc">İnternet üzerinden ücretsiz, anahtar gerektirmez, yedekli uç nokta</div>
+                </button>
+
+                <button type="button" class="engine-card" data-engine="ollama">
+                  <div class="ec-top">
+                    <span class="ec-title">Ollama (Yerel LLM)</span>
+                    <span class="pill pill-amber">Edebi</span>
+                  </div>
+                  <div class="ec-desc">Yerel GPU üzerinde bağlama duyarlı yapay zeka çevirisi (Qwen / Gemma)</div>
+                </button>
+
+                <button type="button" class="engine-card" data-engine="api">
+                  <div class="ec-top">
+                    <span class="ec-title">Ücretsiz Bulut API</span>
+                    <span class="pill pill-slate">Anahtarlı</span>
+                  </div>
+                  <div class="ec-desc">Gemini Free Tier, Groq, OpenRouter (:free) veya Özel LLM sunucusu</div>
+                </button>
+              </div>
+
+              <div id="engineExtraConfig" class="engine-extra"></div>
+
+              <div class="runner-options">
+                <label class="switch-row">
+                  <input id="optAutoApply" type="checkbox" checked />
+                  <span class="switch-ui"></span>
+                  <span>Çeviri bitince otomatik QA onar ve oyuna uygula</span>
+                </label>
+
+                <details class="adv-details">
+                  <summary>Gelişmiş Paket / İşçi Ayarları</summary>
+                  <div class="form-row" style="margin-top:10px; margin-bottom:0;">
+                    <div class="form-group" style="margin:0;">
+                      <label>Eşzamanlı İşçi (Workers)</label>
+                      <input id="workersInput" type="number" min="1" max="12" value="4" />
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                      <label>Paket Boyutu</label>
+                      <input id="batchSizeInput" type="number" min="1" max="256" value="25" />
+                    </div>
+                  </div>
+                </details>
+              </div>
+
+              <div class="btn-row" style="margin-top:14px;">
+                <button id="btnStartTranslate" type="button" class="btn btn-glow">Çeviriyi Başlat / Devam Et</button>
+                <button id="btnPauseTranslate" type="button" class="btn btn-warn" disabled>Duraklat</button>
+              </div>
+
+              <div class="progress-panel">
+                <div class="progress-head">
+                  <span id="jobStatusLabel">Hazır</span>
+                  <span id="jobSpeedLabel" class="muted"></span>
+                </div>
+                <div class="progress-bar"><div id="jobProgressBar" class="progress-fill"></div></div>
+                <div id="jobSamples" class="samples-box"></div>
+              </div>
+            </div>
+
+            <!-- RIGHT: DIAGNOSTICS + CHARACTERS -->
+            <div class="card">
+              <div class="card-head">
+                <h3>Oyun Tanılama &amp; Karakterler</h3>
+              </div>
+              <div id="diagnosticsBox" class="diag-list"></div>
+              <div class="char-section">
+                <div class="section-label" style="margin:14px 0 8px;">Tespit Edilen Karakterler</div>
+                <div id="characterChips" class="char-chips"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: EDITOR -->
+        <section id="tab-editor" class="tab-panel">
+          <div class="card">
+            <div class="editor-toolbar">
+              <div class="search-box">
+                <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
+                <input id="filterSearch" type="text" placeholder="Metin, çeviri veya konuşmacı ara..." />
+              </div>
+              <select id="filterFile" style="max-width:210px;"><option value="">Tüm Dosyalar</option></select>
+              <div class="status-pills" id="statusPills">
+                <button type="button" class="spill active" data-status="">Tümü</button>
+                <button type="button" class="spill" data-status="pending">Bekleyen</button>
+                <button type="button" class="spill" data-status="translated">Çevrildi</button>
+                <button type="button" class="spill" data-status="reviewed">Onaylandı</button>
+                <button type="button" class="spill" data-status="qa">QA Hatalı</button>
+              </div>
+              <span id="entriesMeta" class="muted"></span>
+            </div>
+
+            <div class="table-wrap">
+              <table class="entries-table">
+                <thead>
+                  <tr>
+                    <th style="width:15%">Konum / Kişi</th>
+                    <th style="width:37%">Orijinal Metin</th>
+                    <th style="width:38%">Türkçe Çeviri <span class="muted" style="font-weight:400;">(Ctrl+Enter kaydeder)</span></th>
+                    <th style="width:10%">İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="entriesBody"></tbody>
+              </table>
+            </div>
+
+            <div class="pagination">
+              <button id="btnPrevPage" type="button" class="btn btn-ghost">← Önceki</button>
+              <span id="pageInfo" class="muted">Sayfa 1</span>
+              <button id="btnNextPage" type="button" class="btn btn-ghost">Sonraki →</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: GLOSSARY -->
+        <section id="tab-glossary" class="tab-panel">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Karakter Adları ve Terim Sözlüğü</h3>
+                <p class="muted">Özel isimler çeviri öncesi kilitlenir; belirli terimleri istediğiniz Türkçe karşılıkla sabitleyebilirsiniz.</p>
+              </div>
+            </div>
+            <div class="form-row">
+              <input id="glossSource" type="text" placeholder="Kaynak terim (ör. Elena)" />
+              <input id="glossTarget" type="text" placeholder="Hedef (aynen koru için boş bırakın)" />
+              <select id="glossMode" style="max-width:200px;">
+                <option value="preserve">Aynen Koru</option>
+                <option value="replace">Hedefle Değiştir</option>
+              </select>
+              <button id="btnAddGlossary" type="button" class="btn btn-glow" style="flex:0 0 auto;">Terim Ekle</button>
+            </div>
+            <div id="glossaryList" class="glossary-list"></div>
+          </div>
+        </section>
+
+        <!-- TAB: PATCH & QA -->
+        <section id="tab-patch" class="tab-panel">
+          <div class="dashboard-grid">
+            <div class="card">
+              <h3>Kalite Kontrol (QA) &amp; Ren'Py Lint</h3>
+              <p class="muted">Tüm <code>[değişken]</code>, <code>{etiket}</code>, <code>%s</code> ve satır sonu yapıları denetlenir.</p>
+              <div class="btn-row" style="margin-bottom:14px;">
+                <button id="btnRunQa" type="button" class="btn btn-ghost">QA Denetimi Çalıştır</button>
+                <button id="btnFixQa" type="button" class="btn btn-glow">Hataları Otomatik Onar</button>
+                <button id="btnRunLint" type="button" class="btn btn-ghost">Ren'Py Lint Doğrula</button>
+              </div>
+              <div id="qaSummaryCards" class="mini-kpi-grid"></div>
+              <details class="adv-details" style="margin-top:12px;">
+                <summary>Ham Denetim Günlüğü</summary>
+                <pre id="qaOutput" class="console-box">Henüz denetim çalıştırılmadı.</pre>
+              </details>
+            </div>
+
+            <div class="card">
+              <h3>Oyuna Uygula ve ZIP Paylaş</h3>
+              <p class="muted">Yalnızca <code>game/tl/turkish/</code> ve <code>zz_renpy_tr_patch.rpy</code> dosyalarını yazar; orijinal oyun dosyaları bozulmaz.</p>
+
+              <div class="check-stack" style="margin:14px 0;">
+                <label class="switch-row">
+                  <input id="optDefaultTr" type="checkbox" checked />
+                  <span class="switch-ui"></span>
+                  <span>Oyun varsayılan olarak Türkçe açılsın</span>
+                </label>
+                <label class="switch-row">
+                  <input id="optHotkey" type="checkbox" checked />
+                  <span class="switch-ui"></span>
+                  <span>Oyun içi Alt+L ile canlı TR / EN dil geçişi</span>
+                </label>
+                <label class="switch-row">
+                  <input id="optRuntimeHook" type="checkbox" checked />
+                  <span class="switch-ui"></span>
+                  <span>Dinamik arayüz ve oyun içi bilgisayar runtime kancası</span>
+                </label>
+                <label class="switch-row">
+                  <input id="optLiveCapture" type="checkbox" />
+                  <span class="switch-ui"></span>
+                  <span>Canlı eksik yakalama modu (oyun içi Alt+Shift+C)</span>
+                </label>
+                <div class="form-group" style="margin-top:6px;">
+                  <label>Türkçe Font Yaması</label>
+                  <select id="optFontFix">
+                    <option value="auto">Otomatik (Font desteklemiyorsa DejaVuSans ekle)</option>
+                    <option value="force">Zorla Ekle (DejaVuSans.ttf)</option>
+                    <option value="off">Kapalı</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="btn-row">
+                <button id="btnApplyPatch" type="button" class="btn btn-success">Yamayı Oyuna Uygula</button>
+                <button id="btnExportZip" type="button" class="btn btn-ghost">ZIP Yama İndir</button>
+                <button id="btnImportCaptured" type="button" class="btn btn-ghost">Yakalananları İçe Aktar</button>
+                <button id="btnUninstallPatch" type="button" class="btn btn-danger">Yamayı Kaldır</button>
+              </div>
+              <div id="patchSummaryBox" class="patch-summary" style="margin-top:12px;"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: YENİ OYUN EKLE -->
+  <div id="addModal" class="modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 id="addModalTitle">Ren'Py Oyunu Ekle</h3>
+          <p class="muted" style="margin:2px 0 0;">Oyun klasörünü seçin veya aşağıdaki listeden tıklayın</p>
+        </div>
+        <button id="btnCloseModal" type="button" class="btn-icon" aria-label="Kapat">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label>Oyun Klasörü Yolu (<code>game/</code> klasörünü içeren ana klasör)</label>
+        <div class="path-input-row">
+          <input id="newGamePath" type="text" placeholder="/oyunlar/Ornek-Oyun-Klasoru" autocomplete="off" />
+          <button id="btnPickFolder" type="button" class="btn btn-ghost" title="Sistem dosya penceresinden seç">Klasör Seç</button>
+          <button id="btnToggleBrowser" type="button" class="btn btn-ghost">Gözat</button>
+        </div>
+      </div>
+
+      <!-- Yerleşik Klasör Tarayıcı -->
+      <div id="dirBrowserPanel" class="dir-browser" style="display:none;">
+        <div id="dirBookmarks" class="bookmarks-bar"></div>
+        <div class="browser-nav">
+          <button id="btnDirUp" type="button" class="btn-chip">↑ Üst Klasör</button>
+          <code id="dirCurrentPath" class="browser-path">—</code>
+          <button id="btnUseCurrentDir" type="button" class="btn-chip btn-chip-ok" style="display:none;">Bu Oyunu Seç ✓</button>
+        </div>
+        <div id="dirEntries" class="dir-entries"></div>
+      </div>
+
+      <div class="form-group" style="margin-top:10px;">
+        <div class="section-header" style="margin-bottom:6px;">
+          <label style="margin:0;">Otomatik Bulunan Ren'Py Oyunları</label>
+          <button id="btnRescanGames" type="button" class="btn-chip">Yeniden Tara</button>
+        </div>
+        <div id="scannedGames" class="scanned-list">Taranıyor...</div>
+      </div>
+
+      <div id="modalStatus" class="modal-status"></div>
+
+      <div class="btn-row" style="justify-content:flex-end; margin-top:14px;">
+        <button id="btnCancelModal" type="button" class="btn btn-ghost">İptal</button>
+        <button id="btnConfirmAdd" type="button" class="btn btn-glow">Analiz Et ve Metinleri Çıkar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="/static/app.js?v=2"></script>
+</body>
+</html>

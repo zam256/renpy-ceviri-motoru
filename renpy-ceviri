@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+VENV_PY="$ROOT_DIR/.venv/bin/python"
+
+if [[ ! -x "$VENV_PY" ]]; then
+  echo "Sanal ortam bulunamadı: $VENV_PY" >&2
+  echo "Kurulum için: cd \"$ROOT_DIR\" && uv venv .venv && uv pip install --python .venv/bin/python -e '.[dev]'" >&2
+  exit 1
+fi
+
+NV_LIBS=""
+for d in "$ROOT_DIR"/.venv/lib/python*/site-packages/nvidia/*/lib; do
+  if [[ -d "$d" ]]; then
+    NV_LIBS="${NV_LIBS:+$NV_LIBS:}$d"
+  fi
+done
+if [[ -n "$NV_LIBS" ]]; then
+  export LD_LIBRARY_PATH="$NV_LIBS${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+
+exec "$VENV_PY" -m renpy_tr.cli "$@"

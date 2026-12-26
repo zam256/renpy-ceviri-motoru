@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "renpy-ceviri-motoru"
+version = "0.1.0"
+description = "Ren'Py görsel romanlarını Türkçeye çeviren yerel masaüstü (Tkinter), CLI ve Web uygulaması"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "zam256" }]
+requires-python = ">=3.11"
+keywords = ["renpy", "translation", "turkish", "localization", "visual-novel"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Games/Entertainment",
+    "Topic :: Software Development :: Localization",
+]
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "httpx>=0.27.0",
+    "pydantic>=2.7.0",
+    "ctranslate2>=4.0.0",
+    "sentencepiece>=0.2.0",
+    "huggingface-hub>=0.24.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/zam256/renpy-ceviri-motoru"
+Repository = "https://github.com/zam256/renpy-ceviri-motoru"
+Issues = "https://github.com/zam256/renpy-ceviri-motoru/issues"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+renpy-ceviri = "renpy_tr.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["renpy_tr*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
