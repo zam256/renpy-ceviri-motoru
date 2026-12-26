@@ -37,7 +37,19 @@ def _ensure_project(storage: Storage, game_dir: str) -> dict:
     return storage.get_project(pid)
 
 
+def _ensure_utf8_stdio() -> None:
+    """Windows konsollarında (cp1252/cp1254) Türkçe karakterlerde UnicodeEncodeError olmasını önler."""
+    for stream in (sys.stdout, sys.stderr):
+        reconf = getattr(stream, "reconfigure", None)
+        if callable(reconf):
+            try:
+                reconf(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _ensure_utf8_stdio()
     parser = argparse.ArgumentParser(
         prog="renpy-ceviri",
         description="Ren'Py görsel romanlarını Türkçeye çeviren KDE Plasma masaüstü uygulaması (varsayılan), CLI ve yerel Web aracı",
