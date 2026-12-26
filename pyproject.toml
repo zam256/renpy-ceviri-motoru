@@ -39,6 +39,9 @@ Issues = "https://github.com/zam256/renpy-ceviri-motoru/issues"
 dev = [
     "pytest>=8.0.0",
 ]
+build = [
+    "pyinstaller>=6.10.0",
+]
 
 [project.scripts]
 renpy-ceviri = "renpy_tr.cli:main"

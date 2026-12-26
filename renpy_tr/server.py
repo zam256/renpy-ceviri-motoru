@@ -6,6 +6,7 @@ import asyncio
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -30,12 +31,13 @@ from .patcher import (
     uninstall_patch,
     verify_with_renpy,
 )
+from .paths import get_default_downloads_dir, get_web_dir
 from .storage import Storage
 from .tags import validate_entry
 from .translator_service import TranslationService, build_engine
 from .engines.base import TranslationItem
 
-WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+WEB_DIR = get_web_dir()
 
 _ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1", "testserver"}
 _ALLOWED_ORIGIN_HOSTS = {"127.0.0.1", "localhost", "::1"}
@@ -233,6 +235,7 @@ def create_app(storage: Storage | None = None) -> FastAPI:
             home / "Games",
             home / "Oyunlar",
             home / "Belgeler",
+            home / "Documents",
         ]
         skip_names = {".git", ".venv", "node_modules", "__pycache__", "data"}
         seen: set[str] = set()
@@ -262,22 +265,28 @@ def create_app(storage: Storage | None = None) -> FastAPI:
     @app.get("/api/browse-dir")
     async def browse_dir(path: str = "") -> dict:
         home = Path.home()
-        default_dir = home / "İndirilenler" if (home / "İndirilenler").is_dir() else home
+        default_dir = get_default_downloads_dir()
         target = Path(path).expanduser().resolve() if path else default_dir.resolve()
         if not target.is_dir():
             target = default_dir.resolve()
 
         bookmarks: list[dict] = []
+        seen_bm: set[str] = set()
         for label, p in [
             ("İndirilenler", home / "İndirilenler"),
             ("Downloads", home / "Downloads"),
             ("Masaüstü", home / "Masaüstü"),
+            ("Desktop", home / "Desktop"),
             ("Belgeler", home / "Belgeler"),
+            ("Documents", home / "Documents"),
             ("Games", home / "Games"),
             ("Ev", home),
         ]:
             if p.is_dir():
-                bookmarks.append({"label": label, "path": str(p.resolve())})
+                rp = str(p.resolve())
+                if rp not in seen_bm:
+                    seen_bm.add(rp)
+                    bookmarks.append({"label": label, "path": rp})
 
         dirs: list[dict] = []
         try:
@@ -305,10 +314,12 @@ def create_app(storage: Storage | None = None) -> FastAPI:
 
     @app.post("/api/pick-folder")
     async def pick_folder(payload: dict[str, Any] | None = None) -> dict:
+        if sys.platform != "linux":
+            return {"supported": False, "path": "", "cancelled": True}
         if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
             return {"supported": False, "path": "", "cancelled": True}
 
-        start = str((payload or {}).get("start_dir") or (Path.home() / "İndirilenler"))
+        start = str((payload or {}).get("start_dir") or get_default_downloads_dir())
         if not Path(start).is_dir():
             start = str(Path.home())
 

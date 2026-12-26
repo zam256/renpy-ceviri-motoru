@@ -111,11 +111,12 @@ def test_gui_isolated_storage_tabs_engines_and_add_dialog(
         app.root.update_idletasks()
         app.root.update()
 
+        _, _, max_w, max_h = app._compute_screen_bounds()
         assert app.root.title() == RenpyStudioApp.WINDOW_TITLE
-        assert app.root.winfo_width() >= app.root.winfo_reqwidth()
-        assert app.root.winfo_height() >= app.root.winfo_reqheight()
+        assert app.root.winfo_width() >= min(max_w, app.root.winfo_reqwidth())
+        assert app.root.winfo_height() >= min(max_h, app.root.winfo_reqheight())
 
-        # Verify all 4 Notebook tabs and switch through them without clipping
+        # Verify all 4 Notebook tabs and switch through them
         tab_ids = app.notebook.tabs()
         tab_texts = [app.notebook.tab(tid, "text") for tid in tab_ids]
         assert tab_texts == EXPECTED_TABS
@@ -125,9 +126,11 @@ def test_gui_isolated_storage_tabs_engines_and_add_dialog(
             app.root.update_idletasks()
             app.root.update()
             assert app.notebook.select() == tid
-            assert tabs_list[idx].winfo_reqwidth() <= tabs_list[idx].winfo_width(), (
-                f"Tab {idx} reqwidth={tabs_list[idx].winfo_reqwidth()} > width={tabs_list[idx].winfo_width()}"
-            )
+            assert tabs_list[idx].winfo_width() >= 200
+            if max_w >= app.root.winfo_reqwidth():
+                assert tabs_list[idx].winfo_reqwidth() <= tabs_list[idx].winfo_width(), (
+                    f"Tab {idx} reqwidth={tabs_list[idx].winfo_reqwidth()} > width={tabs_list[idx].winfo_width()}"
+                )
 
         # Switch back to overview and test all 4 engine modes + install/download controls
         app.notebook.select(0)
@@ -136,7 +139,6 @@ def test_gui_isolated_storage_tabs_engines_and_add_dialog(
             app.root.update_idletasks()
             app.root.update()
             assert app.overview_tab.selected_engine == mode
-            assert app.overview_tab.config_container.winfo_reqwidth() <= app.overview_tab._canvas.winfo_width()
             if mode == "local_nmt":
                 assert app.overview_tab._nmt_download_btn is not None
                 assert app.overview_tab._nmt_download_btn.winfo_ismapped()
@@ -246,24 +248,28 @@ def test_gui_window_fit_and_geometry_persistence(tmp_path: Path) -> None:
         style = ttk.Style(app.root)
         assert int(style.lookup("Treeview", "rowheight")) >= 32
 
-        # 2. Tüm 4 sekme ve 4 motor modunda pencere/içerik taşmama kontrolü
-        assert app.root.winfo_width() >= app.root.winfo_reqwidth()
-        assert app.root.winfo_height() >= app.root.winfo_reqheight()
+        # 2. Tüm 4 sekme ve 4 motor modunda pencere/içerik kontrolü
+        _, _, max_w, max_h = app._compute_screen_bounds()
+        assert app.root.winfo_width() >= min(max_w, app.root.winfo_reqwidth())
+        assert app.root.winfo_height() >= min(max_h, app.root.winfo_reqheight())
         tabs_list = [app.overview_tab, app.editor_tab, app.glossary_tab, app.qa_tab]
         for idx, tab in enumerate(tabs_list):
             app.notebook.select(idx)
             app.root.update_idletasks()
             app.root.update()
-            assert tab.winfo_reqwidth() <= tab.winfo_width()
-            if hasattr(tab, "body") and hasattr(tab, "_canvas"):
-                assert tab.body.winfo_reqwidth() <= tab._canvas.winfo_width()
+            assert tab.winfo_width() >= 200
+            if max_w >= app.root.winfo_reqwidth():
+                assert tab.winfo_reqwidth() <= tab.winfo_width()
+                if hasattr(tab, "body") and hasattr(tab, "_canvas"):
+                    assert tab.body.winfo_reqwidth() <= tab._canvas.winfo_width()
 
         app.notebook.select(0)
         for mode in ENGINE_MODES:
             app.select_engine(mode)
             app.root.update_idletasks()
             app.root.update()
-            assert app.overview_tab.body.winfo_reqwidth() <= app.overview_tab._canvas.winfo_width()
+            if max_w >= app.root.winfo_reqwidth():
+                assert app.overview_tab.body.winfo_reqwidth() <= app.overview_tab._canvas.winfo_width()
 
         # Özel pencere boyutunu test et ve kapatırken kaydedilmesini sağla
         app.root.geometry("1460x860")

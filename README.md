@@ -14,7 +14,17 @@ Ren'Py (7.x / 8.x) tabanlı görsel romanları salt-okunur analiz eden, diyalog 
 - **Türkçe font entegrasyonu:** Eksik glif tespiti ve otomatik Türkçe destekli font eşleme (`DejaVu Sans`, `Noto Sans` vb. veya özel `.ttf`/`.otf`).
 - **Üç arayüz:** Yerel Tkinter masaüstü arayüzü (KDE Plasma Breeze uyumlu), CLI ve yerel FastAPI Web arayüzü.
 
-## Kurulum
+## Hazır Kurulum / İndirme (Windows, macOS, Linux)
+
+Derlenmiş hazır paketleri [GitHub Releases](https://github.com/zam256/renpy-ceviri-motoru/releases) sayfasından indirebilirsiniz (`SHA256SUMS.txt` dahil):
+
+- **Windows (`RenPy-TR-Studio-windows-x64.zip`):** Arşivi çıkarın; masaüstü arayüzü için `RenPy-TR-Studio.exe`, CLI / Web arayüzü için `renpy-ceviri.exe` dosyasını çalıştırın.
+- **macOS (`RenPy-TR-Studio-macos-*.zip`):** Arşivi çıkarıp `RenPy-TR-Studio.app` uygulamasını **Uygulamalar** klasörüne taşıyın. İlk açılışta imzasız uygulama uyarısı görürseniz uygulamaya sağ tıklayıp **Aç** seçeneğini kullanın.
+- **Linux (`RenPy-TR-Studio-linux-x64.tar.gz`):** Arşivi çıkarın ve `./RenPy-TR-Studio/RenPy-TR-Studio` dosyasını çalıştırın.
+
+> Paketlenmiş sürümde veritabanı ve yerel modeller platformun standart kullanıcı veri klasöründe saklanır (`%LOCALAPPDATA%\RenPyTRStudio`, `~/Library/Application Support/RenPyTRStudio`, `~/.local/share/renpy-tr-studio`). İsterseniz `RENPY_TR_DATA_DIR` ortam değişkeniyle özel klasör belirleyebilirsiniz.
+
+## Kurulum (Kaynak Koddan)
 
 ```bash
 git clone https://github.com/zam256/renpy-ceviri-motoru.git
@@ -25,10 +35,8 @@ chmod +x renpy-ceviri Baslat-Renpy-Ceviri.sh
 ```
 
 > `uv` yoksa standart Python ile de kurabilirsiniz:
-> ```bash
-> python3 -m venv .venv
-> .venv/bin/pip install -e ".[dev]"
-> ```
+> - **Linux / macOS:** `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"`
+> - **Windows (PowerShell):** `py -3 -m venv .venv; .venv\Scripts\pip install -e ".[dev]"; .venv\Scripts\renpy-ceviri`
 
 Linux sistemlerde masaüstü arayüzü için `python3-tk` (ve Türkçe yedek font için `fonts-dejavu-core` / `ttf-dejavu`) kurulu olmalıdır.
 

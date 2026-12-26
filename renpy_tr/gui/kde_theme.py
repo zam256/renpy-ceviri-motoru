@@ -6,6 +6,7 @@ import configparser
 import os
 import shutil
 import subprocess
+import sys
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, font as tkfont, ttk
@@ -40,9 +41,17 @@ BREEZE_DARK_DEFAULTS: Dict[str, Any] = {
     "negative": "#da4453",
     "negative_hover": "#e45c69",
     "border": "#3b4045",
-    "font_family": "Noto Sans",
+    "font_family": (
+        "Segoe UI"
+        if sys.platform == "win32"
+        else ("Helvetica Neue" if sys.platform == "darwin" else "Noto Sans")
+    ),
     "font_size": 10,
-    "mono_family": "DejaVu Sans Mono",
+    "mono_family": (
+        "Consolas"
+        if sys.platform == "win32"
+        else ("Menlo" if sys.platform == "darwin" else "DejaVu Sans Mono")
+    ),
 }
 
 
@@ -1029,15 +1038,20 @@ def _normalize_initial_dir(initial_dir: str) -> str:
     return os.path.expanduser("~")
 
 
+def has_external_file_picker() -> bool:
+    """Linux'ta kdialog/zenity varsa True döner; yoksa Tk filedialog ana thread'de çalışmalıdır."""
+    return sys.platform == "linux" and bool(shutil.which("kdialog") or shutil.which("zenity"))
+
+
 def pick_directory_native(
     parent: Optional[tk.Misc] = None,
     initial_dir: str = "",
     title: str = "Oyun Klasörü Seç",
 ) -> str:
-    """Pick a directory using KDE kdialog, falling back to zenity, then tkinter filedialog."""
+    """Pick a directory using KDE kdialog/zenity on Linux, falling back to tkinter filedialog."""
     start_dir = _normalize_initial_dir(initial_dir)
 
-    if kdialog := shutil.which("kdialog"):
+    if sys.platform == "linux" and (kdialog := shutil.which("kdialog")):
         try:
             proc = subprocess.run(
                 [kdialog, "--getexistingdirectory", start_dir, "--title", title],
@@ -1052,7 +1066,7 @@ def pick_directory_native(
         except OSError:
             pass
 
-    if zenity := shutil.which("zenity"):
+    if sys.platform == "linux" and (zenity := shutil.which("zenity")):
         try:
             proc = subprocess.run(
                 [
@@ -1088,7 +1102,7 @@ def pick_save_file_native(
     start_dir = _normalize_initial_dir(initial_dir)
     initial_path = os.path.join(start_dir, default_name) if default_name else start_dir
 
-    if kdialog := shutil.which("kdialog"):
+    if sys.platform == "linux" and (kdialog := shutil.which("kdialog")):
         try:
             proc = subprocess.run(
                 [kdialog, "--getsavefilename", initial_path, filter_pattern, "--title", title],
@@ -1103,7 +1117,7 @@ def pick_save_file_native(
         except OSError:
             pass
 
-    if zenity := shutil.which("zenity"):
+    if sys.platform == "linux" and (zenity := shutil.which("zenity")):
         try:
             proc = subprocess.run(
                 [
@@ -1147,7 +1161,7 @@ def pick_open_file_native(
     """Pick an existing file using KDE kdialog, falling back to zenity, then tkinter filedialog."""
     start_dir = _normalize_initial_dir(initial_dir)
 
-    if kdialog := shutil.which("kdialog"):
+    if sys.platform == "linux" and (kdialog := shutil.which("kdialog")):
         try:
             proc = subprocess.run(
                 [kdialog, "--getopenfilename", start_dir, filter_pattern, "--title", title],
@@ -1162,7 +1176,7 @@ def pick_open_file_native(
         except OSError:
             pass
 
-    if zenity := shutil.which("zenity"):
+    if sys.platform == "linux" and (zenity := shutil.which("zenity")):
         try:
             proc = subprocess.run(
                 [

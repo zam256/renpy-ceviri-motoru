@@ -292,8 +292,23 @@ def test_extract_no_native_exec_skips_launcher(tmp_path: Path) -> None:
     (game_root / "game" / "script.rpy").write_text('label start:\n    "Hello from script"\n', encoding="utf-8")
     launcher = game_root / "UntrustedGame.sh"
     launcher.write_text(f"#!/usr/bin/env bash\ntouch '{marker}'\n", encoding="utf-8")
-    launcher.chmod(0o755)
+    try:
+        launcher.chmod(0o755)
+    except OSError:
+        pass
 
     res = extract_game_entries(game_root, allow_native_exec=False)
     assert not marker.exists()
     assert "python_ast" in res["method"]
+
+
+def test_paths_frozen_and_env_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from renpy_tr import paths
+
+    custom_dir = tmp_path / "custom_data"
+    monkeypatch.setenv("RENPY_TR_DATA_DIR", str(custom_dir))
+    assert paths.get_data_dir() == custom_dir
+    assert paths.get_db_path() == custom_dir / "renpy_tr.db"
+    assert paths.get_models_dir() == custom_dir / "models"
+    assert paths.get_exports_dir() == custom_dir / "exports"
+    assert paths.get_web_dir().is_dir()

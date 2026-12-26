@@ -8,8 +8,10 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
+import webbrowser
 from pathlib import Path
 from typing import Callable
 from urllib.parse import urlparse
@@ -47,9 +49,18 @@ RECOMMENDED_MODELS = [
 ]
 
 
+def _ollama_install_hint() -> str:
+    if sys.platform == "win32":
+        return "winget install Ollama.Ollama"
+    if sys.platform == "darwin":
+        return "brew install --cask ollama"
+    return "curl -fsSL https://ollama.com/install.sh | sh"
+
+
 async def check_ollama_status(base_url: str = "http://127.0.0.1:11434") -> dict:
     binary_found = shutil.which("ollama") is not None
     url = _validate_http_url(base_url)
+    install_cmd = _ollama_install_hint()
     try:
         async with httpx.AsyncClient(timeout=2.5) as client:
             resp = await client.get(f"{url}/api/tags")
@@ -62,7 +73,7 @@ async def check_ollama_status(base_url: str = "http://127.0.0.1:11434") -> dict:
                 "base_url": url,
                 "models": models,
                 "recommended_models": RECOMMENDED_MODELS,
-                "install_command": "curl -fsSL https://ollama.com/install.sh | sh",
+                "install_command": install_cmd,
             }
     except Exception:
         return {
@@ -71,7 +82,7 @@ async def check_ollama_status(base_url: str = "http://127.0.0.1:11434") -> dict:
             "base_url": url,
             "models": [],
             "recommended_models": RECOMMENDED_MODELS,
-            "install_command": "curl -fsSL https://ollama.com/install.sh | sh",
+            "install_command": install_cmd,
         }
 
 
@@ -89,12 +100,15 @@ async def start_ollama_service(
             "Ollama sistemde kurulu değil. Önce 'Ollama'yı Kur' butonunu kullanın."
         )
 
-    subprocess.Popen(
-        ["ollama", "serve"],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        start_new_session=True,
-    )
+    popen_kwargs: dict = {
+        "stdout": subprocess.DEVNULL,
+        "stderr": subprocess.DEVNULL,
+    }
+    if sys.platform == "win32":
+        popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    else:
+        popen_kwargs["start_new_session"] = True
+    subprocess.Popen(["ollama", "serve"], **popen_kwargs)
 
     deadline = time.monotonic() + max(1.0, wait_sec)
     while time.monotonic() < deadline:
@@ -159,7 +173,22 @@ async def pull_ollama_model(
 
 
 def launch_ollama_installer_terminal(model_to_pull: str = "") -> dict:
-    """KDE Konsole / yerel terminal içinde etkileşimli resmi Ollama kurulumunu çalıştırır."""
+    """Platforma uygun resmi Ollama kurulum akışını açar (Linux terminal / Win & macOS indirme sayfası)."""
+    if sys.platform == "win32":
+        webbrowser.open("https://ollama.com/download/windows")
+        return {
+            "launched": True,
+            "terminal": "browser",
+            "installed": shutil.which("ollama") is not None,
+        }
+    if sys.platform == "darwin":
+        webbrowser.open("https://ollama.com/download/mac")
+        return {
+            "launched": True,
+            "terminal": "browser",
+            "installed": shutil.which("ollama") is not None,
+        }
+
     term_cmd: list[str] | None = None
     term_name = ""
     if p := shutil.which("konsole"):

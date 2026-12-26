@@ -100,6 +100,8 @@ def _mirror_game_tree(src_dir: Path, dst_dir: Path, drop_rpyc: bool) -> None:
 
 
 def _extract_native_shadow(root: Path, language: str = "turkish") -> tuple[list[TlEntry], str] | None:
+    if os.name != "posix":
+        return None
     if not re.fullmatch(r"[A-Za-z0-9_]+", language or ""):
         return None
     launcher = _find_launcher(root)

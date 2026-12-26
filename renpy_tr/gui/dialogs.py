@@ -8,8 +8,9 @@ from tkinter import ttk
 from typing import Any, Callable, Optional
 
 from ..extractor import extract_game_entries
+from ..paths import get_default_downloads_dir
 from ..storage import Storage
-from .kde_theme import configure_treeview_tags, pick_directory_native
+from .kde_theme import configure_treeview_tags, has_external_file_picker, pick_directory_native
 
 
 def scan_local_renpy_games() -> list[dict[str, str]]:
@@ -24,6 +25,7 @@ def scan_local_renpy_games() -> list[dict[str, str]]:
         home / "Games",
         home / "Oyunlar",
         home / "Belgeler",
+        home / "Documents",
     ]
     skip_names = {".git", ".venv", "node_modules", "__pycache__", "data"}
     seen: set[str] = set()
@@ -316,8 +318,14 @@ class AddGameDialog(tk.Toplevel):
             return
         initial = self.path_var.get().strip()
         if not initial:
-            dl = Path.home() / "İndirilenler"
-            initial = str(dl) if dl.is_dir() else str(Path.home())
+            initial = str(get_default_downloads_dir())
+
+        if not has_external_file_picker():
+            chosen = pick_directory_native(self, initial, "Ren'Py Oyun Klasörü Seç")
+            if chosen:
+                self.path_var.set(chosen)
+                self._show_error("")
+            return
 
         self.browse_btn.configure(state=tk.DISABLED)
 

@@ -27,10 +27,17 @@ from ..patcher import (
     uninstall_patch,
     verify_with_renpy,
 )
+from ..paths import get_default_downloads_dir, get_default_fonts_dir
 from ..tags import validate_entry
 from ..translator_service import build_engine
 from .dialogs import ResetTranslationsDialog
-from .kde_theme import ProgressRing, configure_treeview_tags, pick_open_file_native, pick_save_file_native
+from .kde_theme import (
+    ProgressRing,
+    configure_treeview_tags,
+    has_external_file_picker,
+    pick_open_file_native,
+    pick_save_file_native,
+)
 
 
 def _format_eta(eta_sec: Optional[int]) -> str:
@@ -2276,7 +2283,7 @@ class QaPatchTab(ttk.Frame):
             self.app.save_current_settings()
 
     def _on_pick_custom_font(self) -> None:
-        initial = str(Path("/usr/share/fonts") if Path("/usr/share/fonts").is_dir() else Path.home())
+        initial = str(get_default_fonts_dir())
 
         def _pick() -> str:
             return pick_open_file_native(
@@ -2310,6 +2317,16 @@ class QaPatchTab(ttk.Frame):
             self.app.save_current_settings()
             self.append_log(f"Özel Türkçe font seçildi ve doğrulandı: {fp}")
             self.app.toast.show(f"Türkçe font seçildi: {fp.name}", kind="ok")
+
+        if not has_external_file_picker():
+            chosen = pick_open_file_native(
+                self.app.root,
+                initial_dir=initial,
+                filter_pattern="*.ttf *.otf *.ttc",
+                title="Türkçe Destekli Font Seç (.ttf / .otf)",
+            )
+            _done(chosen)
+            return
 
         self.app.bridge.run_blocking(_pick, on_done=_done)
 
@@ -2531,7 +2548,7 @@ class QaPatchTab(ttk.Frame):
         pid = int(self.project["id"])
         safe_name = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in self.project["name"]).strip("_")
         default_file = f"{safe_name or 'Oyun'}_TR_Yama.zip"
-        default_dir = str(Path.home() / "İndirilenler" if (Path.home() / "İndirilenler").is_dir() else Path.home())
+        default_dir = str(get_default_downloads_dir())
 
         default_tr = bool(self.default_turkish_var.get())
         font_fix = self.font_fix_var.get() or "auto"
@@ -2539,14 +2556,7 @@ class QaPatchTab(ttk.Frame):
         hotkey = bool(self.add_hotkey_var.get())
         runtime_hook = bool(self.runtime_hook_var.get())
 
-        def _pick_and_export() -> Optional[Path]:
-            chosen = pick_save_file_native(
-                None,
-                initial_dir=default_dir,
-                default_name=default_file,
-                filter_pattern="*.zip",
-                title="ZIP Türkçe Yama Kaydet",
-            )
+        def _do_export(chosen: str) -> Optional[Path]:
             if not chosen:
                 return None
             return export_zip(
@@ -2569,6 +2579,28 @@ class QaPatchTab(ttk.Frame):
         def _err(exc: Exception) -> None:
             self.append_log(f"ZIP oluşturma hatası: {exc}")
             self.app.toast.show(f"ZIP oluşturulamadı: {exc}", kind="err")
+
+        if not has_external_file_picker():
+            chosen = pick_save_file_native(
+                self.app.root,
+                initial_dir=default_dir,
+                default_name=default_file,
+                filter_pattern="*.zip",
+                title="ZIP Türkçe Yama Kaydet",
+            )
+            if chosen:
+                self.app.bridge.run_blocking(_do_export, chosen, on_done=_done, on_error=_err)
+            return
+
+        def _pick_and_export() -> Optional[Path]:
+            chosen = pick_save_file_native(
+                None,
+                initial_dir=default_dir,
+                default_name=default_file,
+                filter_pattern="*.zip",
+                title="ZIP Türkçe Yama Kaydet",
+            )
+            return _do_export(chosen)
 
         self.app.bridge.run_blocking(_pick_and_export, on_done=_done, on_error=_err)
 

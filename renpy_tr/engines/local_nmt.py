@@ -10,10 +10,11 @@ import sys
 import threading
 from pathlib import Path
 
+from ..paths import get_models_dir
 from ..tags import protect_text, restore_text, split_text_runs, validate_entry
 from .base import TranslationItem, TranslationResult
 
-MODELS_DIR = Path(__file__).resolve().parent.parent.parent / "data" / "models"
+MODELS_DIR = get_models_dir()
 
 NMT_MODELS: dict[str, dict] = {
     "opus-en-tr": {
@@ -52,11 +53,13 @@ _LOADED_MODELS: dict[tuple[str, str], dict] = {}
 
 
 def _preload_nvidia_libs() -> None:
-    """Sanal ortamdaki nvidia-cublas-cu12 vb. paylaşımlı kütüphaneleri otomatik yükler."""
+    """Linux sanal ortamdaki nvidia-cublas-cu12 vb. paylaşımlı kütüphaneleri otomatik yükler."""
     global _LIBS_PRELOADED
     if _LIBS_PRELOADED:
         return
     _LIBS_PRELOADED = True
+    if sys.platform != "linux":
+        return
     venv_root = Path(sys.executable).parent.parent
     patterns = [
         str(venv_root / "lib" / "python*" / "site-packages" / "nvidia" / "*" / "lib" / "*.so*"),

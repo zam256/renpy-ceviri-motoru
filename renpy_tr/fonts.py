@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import struct
 from pathlib import Path
@@ -9,13 +10,33 @@ from typing import Any
 
 TURKISH_CHARS = "çÇğĞıİöÖşŞüÜ"
 
+
+def _win_font(name: str) -> Path:
+    return Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts" / name
+
+
 SYSTEM_FALLBACK_FONTS = [
+    # Linux
     Path("/usr/share/fonts/TTF/DejaVuSans.ttf"),
     Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
     Path("/usr/share/fonts/noto/NotoSans-Regular.ttf"),
     Path("/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"),
     Path("/usr/share/fonts/liberation/LiberationSans-Regular.ttf"),
     Path("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"),
+    # Windows
+    _win_font("segoeui.ttf"),
+    _win_font("arial.ttf"),
+    _win_font("tahoma.ttf"),
+    _win_font("verdana.ttf"),
+    _win_font("calibri.ttf"),
+    _win_font("DejaVuSans.ttf"),
+    _win_font("NotoSans-Regular.ttf"),
+    # macOS
+    Path("/System/Library/Fonts/Supplemental/Arial.ttf"),
+    Path("/System/Library/Fonts/Supplemental/Verdana.ttf"),
+    Path("/System/Library/Fonts/Supplemental/Tahoma.ttf"),
+    Path("/Library/Fonts/Arial.ttf"),
+    Path("/Library/Fonts/DejaVuSans.ttf"),
 ]
 
 CURATED_FONT_CANDIDATES: list[tuple[str, str, list[str]]] = [
@@ -25,6 +46,8 @@ CURATED_FONT_CANDIDATES: list[tuple[str, str, list[str]]] = [
         [
             "/usr/share/fonts/TTF/DejaVuSans.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            str(_win_font("DejaVuSans.ttf")),
+            "/Library/Fonts/DejaVuSans.ttf",
         ],
     ),
     (
@@ -33,6 +56,8 @@ CURATED_FONT_CANDIDATES: list[tuple[str, str, list[str]]] = [
         [
             "/usr/share/fonts/noto/NotoSans-Regular.ttf",
             "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+            str(_win_font("NotoSans-Regular.ttf")),
+            "/Library/Fonts/NotoSans-Regular.ttf",
         ],
     ),
     (
@@ -60,6 +85,45 @@ CURATED_FONT_CANDIDATES: list[tuple[str, str, list[str]]] = [
         ],
     ),
     (
+        "Segoe UI",
+        "sans",
+        [
+            str(_win_font("segoeui.ttf")),
+        ],
+    ),
+    (
+        "Arial",
+        "sans",
+        [
+            str(_win_font("arial.ttf")),
+            "/System/Library/Fonts/Supplemental/Arial.ttf",
+            "/Library/Fonts/Arial.ttf",
+        ],
+    ),
+    (
+        "Verdana",
+        "sans",
+        [
+            str(_win_font("verdana.ttf")),
+            "/System/Library/Fonts/Supplemental/Verdana.ttf",
+        ],
+    ),
+    (
+        "Tahoma",
+        "sans",
+        [
+            str(_win_font("tahoma.ttf")),
+            "/System/Library/Fonts/Supplemental/Tahoma.ttf",
+        ],
+    ),
+    (
+        "Calibri",
+        "sans",
+        [
+            str(_win_font("calibri.ttf")),
+        ],
+    ),
+    (
         "Noto Serif",
         "serif",
         [
@@ -81,6 +145,22 @@ CURATED_FONT_CANDIDATES: list[tuple[str, str, list[str]]] = [
         [
             "/usr/share/fonts/liberation/LiberationSerif-Regular.ttf",
             "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+        ],
+    ),
+    (
+        "Georgia",
+        "serif",
+        [
+            str(_win_font("georgia.ttf")),
+            "/System/Library/Fonts/Supplemental/Georgia.ttf",
+        ],
+    ),
+    (
+        "Times New Roman",
+        "serif",
+        [
+            str(_win_font("times.ttf")),
+            "/System/Library/Fonts/Supplemental/Times New Roman.ttf",
         ],
     ),
 ]
@@ -158,8 +238,13 @@ def check_font_bytes(data: bytes) -> dict:
 
 def find_system_fallback_font() -> Path | None:
     for p in SYSTEM_FALLBACK_FONTS:
-        if p.is_file():
-            return p
+        if not p.is_file():
+            continue
+        try:
+            if check_font_bytes(p.read_bytes()).get("supported"):
+                return p
+        except OSError:
+            continue
     return None
 
 

@@ -13,6 +13,7 @@ from pathlib import Path
 
 from .fonts import resolve_turkish_font
 from .inspector import inspect_game
+from .paths import get_exports_dir
 from .safety import run_pre_apply_safety_gate, validate_generated_rpy_syntax
 from .storage import Storage
 from .tl_parser import TlEntry, escape_renpy_string, serialize_tl_file
@@ -22,7 +23,7 @@ MANIFEST_NAME = ".renpy_tr_manifest.json"
 PATCH_HELPER_FILE = "zz_renpy_tr_patch.rpy"
 UI_MAP_FILE = "_renpy_tr_ui_map.json"
 MISSED_CAPTURE_FILE = "_renpy_tr_missed.jsonl"
-DEFAULT_EXPORT_DIR = Path(__file__).resolve().parent.parent / "exports"
+DEFAULT_EXPORT_DIR = get_exports_dir()
 
 
 def _safe_rel_subpath(file_rel: str) -> Path:
@@ -982,6 +983,8 @@ def import_captured_strings(
 
 def verify_with_renpy(game_root: str | Path) -> dict:
     """Oyunun kendi Ren'Py ikilisiyle lint ve eksik çeviri sayımını çalıştırır."""
+    if os.name != "posix":
+        return {"supported": False, "reason": "Ren'Py CLI lint yalnız POSIX (.sh başlatıcısı) ortamında desteklenir"}
     root = Path(game_root).expanduser().resolve()
     sh_files = sorted(root.glob("*.sh"))
     if not sh_files:

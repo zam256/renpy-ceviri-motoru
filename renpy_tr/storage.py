@@ -10,9 +10,10 @@ import time
 from pathlib import Path
 from typing import Any
 
+from .paths import get_db_path
 from .tl_parser import TlEntry
 
-DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "renpy_tr.db"
+DEFAULT_DB_PATH = get_db_path()
 
 
 class Storage:
